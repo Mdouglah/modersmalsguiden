@@ -788,7 +788,7 @@ function GuidatLage({ onBack }) {
 function FeedbackModal({ onClose }) {
   const [skickat, setSkickat] = useState(false);
   const [laddar, setLaddar] = useState(false);
-  const [form, setForm] = useState({ namn: "", sprak: "", betyg: "", kommentar: "" });
+  const [form, setForm] = useState({ sprak: "", betyg: "", kommentar: "" });
 
   async function skicka(e) {
     e.preventDefault();
@@ -799,7 +799,6 @@ function FeedbackModal({ onClose }) {
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({
           app: "Modersmålsguiden",
-          namn: form.namn || "Anonym",
           sprak: form.sprak,
           betyg: form.betyg,
           kommentar: form.kommentar,
@@ -832,11 +831,6 @@ function FeedbackModal({ onClose }) {
             </div>
             <p style={{ color:"var(--mg-dampad-2)", fontSize:".8rem", marginBottom:"1rem", lineHeight:1.6 }}>Din feedback skickas direkt till oss och hjälper oss att förbättra appen.</p>
             <form onSubmit={skicka}>
-              <div style={{ marginBottom:".75rem" }}>
-                <label style={{ fontSize:".78rem", color:"var(--mg-guld)", fontWeight:600, display:"block", marginBottom:".3rem" }}>Namn (valfritt)</label>
-                <input type="text" placeholder="Ditt namn" value={form.namn} onChange={e=>setForm(f=>({...f,namn:e.target.value}))}
-                  style={{ width:"100%", background:"var(--mg-vit-a07)", border:"1px solid var(--mg-vit-a15)", borderRadius:8, padding:".5rem .75rem", color:"var(--mg-text)", fontFamily:"inherit", fontSize:".85rem", outline:"none", boxSizing:"border-box" }}/>
-              </div>
               <div style={{ marginBottom:".75rem" }}>
                 <label style={{ fontSize:".78rem", color:"var(--mg-guld)", fontWeight:600, display:"block", marginBottom:".3rem" }}>Vilket modersmål undervisar du i?</label>
                 <input type="text" placeholder="T.ex. Arabiska, Somaliska, Kurdiska..." value={form.sprak} onChange={e=>setForm(f=>({...f,sprak:e.target.value}))}
