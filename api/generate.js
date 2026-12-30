@@ -180,13 +180,14 @@ export default async function handler(req, res) {
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+    let rest = ""; // en rad kan komma i två delar – spara början tills resten har kommit
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split("\n");
+      const lines = (rest + decoder.decode(value, { stream: true })).split("\n");
+      rest = lines.pop();
 
       for (const line of lines) {
         if (!line.startsWith("data: ")) continue;
