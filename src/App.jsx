@@ -211,10 +211,10 @@ function ChattLage({ onBack }) {
       <style>{globalCSS}</style>
 
       {/* Header */}
-      <div style={{ background: "linear-gradient(135deg, var(--mg-guld-a12), var(--mg-guldmork-a06))", borderBottom: "1px solid var(--mg-guld-a20)", padding: ".9rem 1.2rem", display: "flex", alignItems: "center", gap: ".8rem", flexShrink: 0, boxShadow: "0 2px 20px var(--mg-svart-a30)" }}>
+      <div style={{ background: "linear-gradient(135deg, var(--mg-guld-a12), var(--mg-guldmork-a06))", borderBottom: "1px solid var(--mg-guld-a20)", padding: ".9rem 1.2rem", display: "flex", flexWrap: "wrap", alignItems: "center", gap: ".6rem .8rem", flexShrink: 0, boxShadow: "0 2px 20px var(--mg-svart-a30)" }}>
         <button onClick={onBack} className="knapp-sek" style={{ padding: ".35rem .8rem", fontSize: ".78rem", flexShrink: 0 }}>← Hem</button>
         <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg, var(--mg-guld), var(--mg-guld-mork))", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.1rem", flexShrink: 0 }}>📚</div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: "1 1 150px", minWidth: 0 }}>
           <div style={{ color: "var(--mg-guld)", fontWeight: 700, fontSize: ".95rem", fontFamily: "'Newsreader', serif" }}>Modersmålsguiden</div>
           <div style={{ color: "var(--mg-dampad-2)", fontSize: ".68rem" }}>Chattläge · Lgr22 · Beskriv fritt vad du behöver</div>
         </div>
