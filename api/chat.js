@@ -26,12 +26,18 @@ const TEXT_TRYGG = `**Tänk först på elevens säkerhet:**
 3. Kontakta elevhälsan eller rektor direkt, samma dag. Bestäm med dem hur vårdnadshavare ska kontaktas. Når du ingen på skolan: ring 1177 för råd.
 4. Misstänker du att eleven far illa? Då är du skyldig att genast anmäla till socialtjänsten. Elevhälsan eller rektor kan hjälpa dig, men ansvaret är ditt.`;
 
+// Hittar den fasta texten om AI:n ändå skrivit av den, även med andra mellanslag, radbrytningar eller fetstil
+const KOPIA_TRYGG = new RegExp(
+  TEXT_TRYGG.replaceAll("**", "").split(/\s+/).map((ord) => ord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s*]+"),
+  "g"
+);
+
 // AI:ns svar till läraren. Vid 112-NU visas bara den fasta texten, så att AI:n inte kan säga emot den.
 // Vid ELEVENS-SAKERHET kommer den fasta texten först och sedan AI:ns råd om bemötande.
 function medFastText(svar) {
   if (svar.includes(MARKE_NU)) return TEXT_NU;
   if (!svar.includes(MARKE_TRYGG)) return svar.replaceAll(MARKE_VANLIG, "").trim();
-  const resten = svar.replaceAll(MARKE_TRYGG, "").replaceAll(MARKE_VANLIG, "").replaceAll(TEXT_TRYGG, "").replaceAll(TEXT_TRYGG.replaceAll("**", ""), "").replace(/^[\s-]+/, "").trim();
+  const resten = svar.replaceAll(MARKE_TRYGG, "").replaceAll(MARKE_VANLIG, "").replace(KOPIA_TRYGG, "").replace(/^[\s-]+/, "").trim();
   return [TEXT_TRYGG, resten].filter(Boolean).join("\n\n");
 }
 
@@ -71,7 +77,7 @@ Exempel: "hon hittade sömntabletter och är helt borta idag", "han är jättetr
 
 2. ${MARKE_TRYGG} – en verklig elev kan må mycket dåligt, vara utsatt eller vara i fara:
 - vill dö, inte vill finnas, tar farväl, ger bort saker, ritar eller skriver om död, gravar eller sin egen död
-- skadar sig själv eller har oförklarade märken
+- skadar sig själv, även när det sker i ilska eller hör ihop med en diagnos (till exempel slår huvudet i väggen), eller har oförklarade märken
 - inte vill eller vågar gå hem, är rädd för någon hemma, inte får mat, ser eller utsätts för våld, hot, övergrepp, tvång, bortgifte eller kontroll
 - har rymt, är försvunnen eller inte går att få kontakt med (välj alltid 2 då, eftersom den fasta texten i 1 handlar om förgiftning)
 - har druckit eller tagit något en tidigare dag och inte är påverkad nu, eller har en vuxen hemma som dricker
