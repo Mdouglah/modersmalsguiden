@@ -83,6 +83,18 @@ const CHATT_EXEMPEL = [
   "Läsförståelse för tigrinya åk 3, blandad grupp",
 ];
 
+// Visas vid planen och i chatten, och följer med vid kopiering och utskrift
+const SPRAKVARNING = "AI kan göra språkfel.";
+const SPRAKRAD = (vad) => `Låt någon som kan språket läsa ${vad} innan du använder den med elever.`;
+
+function SprakVarning({ vad, liten }) {
+  return (
+    <p className="sprakvarning" style={{ background: "var(--mg-guld-a14)", border: "1px solid var(--mg-guld)", borderRadius: "12px", padding: liten ? "8px 12px" : "12px 16px", maxWidth: liten ? 720 : "none", margin: liten ? "0 auto 8px" : "0 0 14px", fontSize: liten ? "13px" : "14px", lineHeight: "1.5", color: "var(--mg-text)" }}>
+      ⚠️ <strong>{SPRAKVARNING}</strong> {SPRAKRAD(vad)}
+    </p>
+  );
+}
+
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 function exportText(resultat, sprakNamn, kursplan, stadiumText, omrade, lektionstid) {
   if (resultat.avklippt) {
@@ -97,6 +109,7 @@ function exportText(resultat, sprakNamn, kursplan, stadiumText, omrade, lektions
   }
   let t = `MODERSMÅLSGUIDEN – Lgr22\n${"=".repeat(40)}\n`;
   t += `Språk: ${sprakNamn} | Kursplan: ${kursplan?.titel} | Stadium: ${stadiumText} | Område: ${omrade} | Tid: ${lektionstid}\n\n`;
+  t += `${SPRAKVARNING} ${SPRAKRAD("planen")}\n\n`;
   if (resultat.avklippt) t += "OBS: Lektionsplanen hann inte bli klar. Delar saknas.\n\n";
   t += `TITEL\n${resultat.titel}\n${resultat.titelMalsprak}\n\n`;
   t += `LÄRANDEMÅL\n${resultat.malSvenska}\n\n`;
@@ -333,6 +346,7 @@ function ChattLage({ onBack }) {
 
       {/* Input */}
       <div style={{ background: "linear-gradient(135deg, var(--mg-vit-a04), var(--mg-vit-a02))", borderTop: "1px solid var(--mg-vit-a08)", padding: ".9rem 1.2rem", flexShrink: 0, boxShadow: "0 -2px 20px var(--mg-svart-a30)" }}>
+        <SprakVarning vad="texten" liten />
         <HjalpRad onVisa={visaHjalp} />
         <div style={{ maxWidth: 720, margin: "0 auto", display: "flex", gap: ".6rem", alignItems: "flex-end" }}>
           <textarea
@@ -538,6 +552,7 @@ function GuidatLage({ onBack }) {
                     </div>
                   </div>
                 )}
+                <SprakVarning vad="planen" />
                 <div style={{ background: "linear-gradient(135deg, var(--mg-guld-a14), var(--mg-guldmork-a07))", border: "1px solid var(--mg-guld-a22)", borderRadius: "18px", padding: "24px", marginBottom: "14px", position: "relative", overflow: "hidden" }} className="no-print">
                   <div style={{ position: "absolute", top: -20, right: -20, width: 80, height: 80, borderRadius: "50%", background: "var(--mg-guld-a06)" }} />
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px", marginBottom: "14px" }}>
