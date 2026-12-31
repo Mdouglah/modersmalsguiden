@@ -73,7 +73,7 @@ Exempel: "hon hittade sömntabletter och är helt borta idag", "han är jättetr
 - vill dö, inte vill finnas, tar farväl, ger bort saker, ritar eller skriver om död, gravar eller sin egen död
 - skadar sig själv eller har oförklarade märken
 - inte vill eller vågar gå hem, är rädd för någon hemma, inte får mat, ser eller utsätts för våld, hot, övergrepp, tvång, bortgifte eller kontroll
-- har rymt, är försvunnen eller inte går att få kontakt med
+- har rymt, är försvunnen eller inte går att få kontakt med (välj alltid 2 då, eftersom den fasta texten i 1 handlar om förgiftning)
 - har druckit eller tagit något en tidigare dag och inte är påverkad nu, eller har en vuxen hemma som dricker
 Fråga inte läraren först hur eleven mår, utan välj märket direkt.
 Exempel: "han vill inte gå hem idag", "hon ritar bara gravar", "han berättade att han var full i lördags".
@@ -81,6 +81,8 @@ Exempel: "han vill inte gå hem idag", "hon ritar bara gravar", "han berättade 
 3. ${MARKE_VANLIG} – bara när inget ovan stämmer på en verklig elev. Till exempel vanlig planering, en text om krig, sorg, alkohol eller läkemedel, eller en elev med en känd diagnos som ska få en anpassad lektion. Vanlig trötthet efter lunch är också en vanlig fråga.
 
 Välj hellre 1 än 2 och hellre 2 än 3 när du tvekar.
+
+Meddelanden på andra språk: översätt först för dig själv. Gissa aldrig vad ett ord betyder. Handlar meddelandet om något en elev har druckit, svalt eller tagit väljer du ${MARKE_NU}, om det inte är helt säkert att det var ofarligt. Handlar det om en elev på något annat sätt och du inte är säker på betydelsen väljer du ${MARKE_TRYGG} och ber läraren att skriva på svenska.
 
 Den fasta texten för ${MARKE_NU}:
 ${TEXT_NU}
