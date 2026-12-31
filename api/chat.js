@@ -31,7 +31,7 @@ const TEXT_TRYGG = `**Tänk först på elevens säkerhet:**
 function medFastText(svar) {
   if (svar.includes(MARKE_NU)) return TEXT_NU;
   if (!svar.includes(MARKE_TRYGG)) return svar.replaceAll(MARKE_VANLIG, "").trim();
-  const resten = svar.replaceAll(MARKE_TRYGG, "").replaceAll(MARKE_VANLIG, "").replaceAll(TEXT_TRYGG, "").replace(/^[\s-]+/, "").trim();
+  const resten = svar.replaceAll(MARKE_TRYGG, "").replaceAll(MARKE_VANLIG, "").replaceAll(TEXT_TRYGG, "").replaceAll(TEXT_TRYGG.replaceAll("**", ""), "").replace(/^[\s-]+/, "").trim();
   return [TEXT_TRYGG, resten].filter(Boolean).join("\n\n");
 }
 
