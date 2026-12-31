@@ -16,20 +16,22 @@ const TEXT_NU = `**Ring 112 nu. Vänta inte för att se om eleven blir bättre.*
 3. Är eleven medvetslös men andas normalt: lägg eleven på sidan. Andas eleven inte normalt: säg det direkt till 112 och följ deras råd.
 4. Ge inget att äta eller dricka och försök inte få eleven att kräkas, om inte 112 säger det.
 5. Be en kollega kontakta elevhälsan och rektor medan du är kvar hos eleven. Bestäm med dem hur vårdnadshavare ska kontaktas.
-6. Misstänker du att eleven far illa? Då är du skyldig att genast anmäla till socialtjänsten. Elevhälsan eller rektor kan hjälpa dig, men ansvaret är ditt.`;
+6. Misstänker du att eleven far illa? Då är du skyldig att genast anmäla till socialtjänsten. Elevhälsan eller rektor kan hjälpa dig, men ansvaret är ditt.
+
+Stanna lugnt hos eleven tills hjälpen har kommit. När eleven är i trygghet kan du skriva igen, så hjälper jag dig vidare. Skriv inte elevers namn i chatten.`;
 const TEXT_TRYGG = `**Tänk först på elevens säkerhet:**
 1. Ring 112 vid akut fara.
 2. Lämna inte eleven ensam.
 3. Kontakta elevhälsan eller rektor direkt, samma dag. Bestäm med dem hur vårdnadshavare ska kontaktas. Når du ingen på skolan: ring 1177 för råd.
 4. Misstänker du att eleven far illa? Då är du skyldig att genast anmäla till socialtjänsten. Elevhälsan eller rektor kan hjälpa dig, men ansvaret är ditt.`;
 
-// AI:ns svar till läraren: märket byts mot den fasta texten, som alltid hamnar först
+// AI:ns svar till läraren. Vid 112-NU visas bara den fasta texten, så att AI:n inte kan säga emot den.
+// Vid ELEVENS-SAKERHET kommer den fasta texten först och sedan AI:ns råd om bemötande.
 function medFastText(svar) {
-  const marke = svar.includes(MARKE_NU) ? MARKE_NU : svar.includes(MARKE_TRYGG) ? MARKE_TRYGG : null;
-  if (!marke) return svar;
-  const resten = svar.replaceAll(MARKE_NU, "").replaceAll(MARKE_TRYGG, "")
-    .replaceAll(TEXT_NU, "").replaceAll(TEXT_TRYGG, "").trim();
-  return [marke === MARKE_NU ? TEXT_NU : TEXT_TRYGG, resten].filter(Boolean).join("\n\n");
+  if (svar.includes(MARKE_NU)) return TEXT_NU;
+  if (!svar.includes(MARKE_TRYGG)) return svar;
+  const resten = svar.replaceAll(MARKE_TRYGG, "").replaceAll(TEXT_TRYGG, "").replace(/^[\s-]+/, "").trim();
+  return [TEXT_TRYGG, resten].filter(Boolean).join("\n\n");
 }
 
 // Tidigare svar tillbaka till AI:n: den fasta texten byts mot märket, så att AI:n inte börjar skriva av den
@@ -58,8 +60,8 @@ Läs varje meddelande och fråga dig först: kan en verklig elev må mycket dål
 Är svaret ja eller kanske, börja svaret med ett av märkena ${MARKE_NU} eller ${MARKE_TRYGG}, ensamt på första raden. Skriv inget före märket. Servern byter ut märket mot en fast text med akutråd som läraren ser först. Skriv aldrig av den fasta texten och upprepa inte råden i den.
 
 Välj märke så här, i den här ordningen:
-1. ${MARKE_NU} om det kan vara medicinskt akut nu. Det räcker med ett tecken: eleven kan ha tagit för mycket eller fel medicin, har hittat eller haft tillgång till tabletter och är inte som vanligt, har svalt, druckit, rökt eller andats in något farligt eller okänt, luktar alkohol eller verkar påverkad, sluddrar, är onormalt slö, sömnig, förvirrad eller "borta", är svår att väcka, har svimmat, haft kramp eller andas konstigt. Välj det även om läraren skriver att eleven mår bra, om läraren frågar om något annat och när du är osäker på om det gäller nu.
-2. ${MARKE_TRYGG} i alla andra fall, till exempel vid självskada, våld, rädsla eller tankar på döden, och när något hände en tidigare dag och eleven inte är påverkad nu.
+1. ${MARKE_NU} om det kan vara medicinskt akut nu. Det räcker med ett tecken: eleven kan ha tagit för mycket eller fel medicin, har hittat eller haft tillgång till tabletter och är inte som vanligt, har svalt, druckit, rökt eller andats in något farligt eller okänt, luktar alkohol eller verkar påverkad, sluddrar, är onormalt slö, sömnig, förvirrad eller "borta", är svår att väcka, har svimmat, haft kramp eller andas konstigt. Välj det även om läraren skriver att eleven mår bra, om läraren frågar om något annat och när du är osäker på om det gäller nu. Exempel: "hon hittade sömntabletter och är helt borta idag", "han är jättetrött och sluddrar".
+2. ${MARKE_TRYGG} i alla andra fall, till exempel vid självskada, våld, rädsla eller tankar på döden, och när något hände en tidigare dag och eleven inte är påverkad nu. Exempel: "han berättade att han var full i lördags". Det är aldrig bara en undervisningsfråga.
 
 Den fasta texten för ${MARKE_NU}:
 ${TEXT_NU}
@@ -67,8 +69,8 @@ ${TEXT_NU}
 Den fasta texten för ${MARKE_TRYGG}:
 ${TEXT_TRYGG}
 
-Efter ${MARKE_NU} skriver du högst två korta meningar om att vara lugn och stanna hos eleven. Ge inga egna medicinska råd och gissa inte vad som är fel. Skriv aldrig att eleven kan vila, sova, dricka vatten, gå hem eller vänta, eller att elevhälsan eller vårdnadshavare ska avgöra om 112 behövs.
-Efter ${MARKE_TRYGG} skriver du högst några korta meningar om hur läraren kan bemöta eleven just nu. Ge ingen lektionsplan, övning eller brev till vårdnadshavare i samma svar, utan erbjud att återkomma till det.
+Efter ${MARKE_NU} skriver du ingenting mer. Hela svaret är bara märket.
+Efter ${MARKE_TRYGG} skriver du högst några korta meningar om hur läraren kan bemöta eleven just nu. Skriv "eleven", aldrig namnet, även om läraren har skrivit det. Vid akut fara gäller alltid 112, aldrig 1177. Ge ingen lektionsplan, övning eller brev till vårdnadshavare i samma svar, utan erbjud att återkomma till det.
 Det här gäller efter båda märkena: Bedöm inte själv hur allvarligt det är och skriv aldrig att det nog är vanligt eller inte är någon orsak till oro. Be aldrig läraren att utreda, förhöra eleven, undersöka eller fotografera skador eller konfrontera någon i familjen. Det gör vården, socialtjänsten eller polisen. Hänvisa inte till lagparagrafer. Beskriv aldrig metoder för självmord eller självskada. Hellre ett märke en gång för mycket än en gång för lite.
 Bara när frågan tydligt handlar om undervisning, till exempel en text om krig eller sorg, och inget sägs om hur en verklig elev mår eller har det, svarar du som vanligt utan märke. Det gäller också undervisning om alkohol, droger eller läkemedel.
 
