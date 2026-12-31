@@ -3,6 +3,7 @@ import Markdown, { tillText } from "./Markdown.jsx";
 import { NorvayFooter } from "./NorvayBar.jsx";
 import { HjalpRad, HjalpRuta } from "./Hjalpruta.jsx";
 import { tecknPaFara } from "./fara.js";
+import { lasPlan, saknas } from "./radda.js";
 
 // ─── DATA ────────────────────────────────────────────────────────────────────
 const SPRAK = [
@@ -84,8 +85,19 @@ const CHATT_EXEMPEL = [
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 function exportText(resultat, sprakNamn, kursplan, stadiumText, omrade, lektionstid) {
+  if (resultat.avklippt) {
+    // Avklippt plan: skriv ut att delar saknas i stället för "undefined"
+    const tomt = "(hann inte komma med)";
+    const falt = ["titel", "titelMalsprak", "malSvenska", "lgr22", "avslutning", "materialSvenska", "bedomning"];
+    resultat = {
+      ...Object.fromEntries(falt.map((f) => [f, resultat[f] || tomt])),
+      nivaer: resultat.nivaer.map((n) => ({ ...n, aktivitetSvenska: n.aktivitetSvenska || tomt, uppgiftSvenska: n.uppgiftSvenska || tomt, stod: n.stod || tomt })),
+      avklippt: true,
+    };
+  }
   let t = `MODERSMÅLSGUIDEN – Lgr22\n${"=".repeat(40)}\n`;
   t += `Språk: ${sprakNamn} | Kursplan: ${kursplan?.titel} | Stadium: ${stadiumText} | Område: ${omrade} | Tid: ${lektionstid}\n\n`;
+  if (resultat.avklippt) t += "OBS: Lektionsplanen hann inte bli klar. Delar saknas.\n\n";
   t += `TITEL\n${resultat.titel}\n${resultat.titelMalsprak}\n\n`;
   t += `LÄRANDEMÅL\n${resultat.malSvenska}\n\n`;
   t += `LGR22\n${resultat.lgr22}\n\n`;
@@ -373,6 +385,8 @@ function GuidatLage({ onBack }) {
     setValdaNivaer(prev => prev.includes(niva) ? prev.filter(n => n !== niva) : [...prev, niva]);
   }
 
+  const ellerSaknas = (v) => v || (resultat?.avklippt ? "Hann inte komma med." : v);
+
   function toggleStadium(s) {
     setValdaStadier(prev => prev.find(x => x.namn === s.namn) ? prev.filter(x => x.namn !== s.namn) : [...prev, s]);
   }
@@ -381,7 +395,21 @@ function GuidatLage({ onBack }) {
   const stadiumText = valdaStadier.map(s => `${s.namn} (åk ${s.ar})`).join(" + ");
   const steg1Klar = sprak && (sprak.kod !== "other" || annatSprak) && kursplan;
 
+  // Visar planen. Är den avklippt visas det som hann komma, med en förklaring.
+  // Kom inget användbart visas ett felmeddelande – men en tidigare avklippt plan kastas aldrig bort.
+  function visaPlan(fullText, tidigare, felText) {
+    const { plan, hel } = lasPlan(fullText);
+    if (plan && hel) setResultat(plan);
+    else if (plan) setResultat({ ...plan, avklippt: true });
+    else if (tidigare) setResultat({ ...tidigare, nyttForsokMisslyckades: true });
+    else setResultat({ fel: felText });
+    setStreamText("");
+    if (plan) setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+  }
+
   async function genereraLektionsplan() {
+    const tidigare = resultat?.avklippt ? resultat : null;
+    let fullText = "";
     setLaddning(true);
     setResultat(null);
     setAktivNiva(null);
@@ -405,56 +433,33 @@ function GuidatLage({ onBack }) {
 
       if (!resp.ok) {
         const data = await resp.json().catch(() => ({}));
-        setStreamText("");
-        setResultat({ fel: data.error || "Kunde inte generera lektionsplanen. Försök igen med färre nivåer." });
+        visaPlan("", tidigare, data.error || "Kunde inte generera lektionsplanen. Försök igen med färre nivåer.");
         setLaddning(false);
         return;
       }
 
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
-      let fullText = "";
-      let gotDone = false;
+      let rest = ""; // en rad kan komma i två delar – spara början tills resten har kommit
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        for (const line of chunk.split("\n")) {
+        const rader = (rest + decoder.decode(value, { stream: true })).split("\n");
+        rest = rader.pop();
+        for (const line of rader) {
           if (!line.startsWith("data: ")) continue;
           try {
             const parsed = JSON.parse(line.slice(6).trim());
             if (parsed.text) { fullText += parsed.text; setStreamText(fullText); }
-            if (parsed.done) {
-              gotDone = true;
-              const result = JSON.parse(fullText.replace(/```json|```/g, "").trim());
-              setResultat(result);
-              setStreamText("");
-              setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
-            }
           } catch { /* ignorera */ }
         }
       }
 
-      if (!gotDone && fullText.length > 50) {
-        try {
-          let jsonStr = fullText.replace(/```json|```/g, "").trim();
-          if (!jsonStr.endsWith("}")) {
-            const last = jsonStr.lastIndexOf("}");
-            if (last > 0) jsonStr = jsonStr.slice(0, last + 1);
-          }
-          setResultat(JSON.parse(jsonStr));
-          setStreamText("");
-          setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
-        } catch {
-          setStreamText("");
-          setResultat({ fel: "Lektionsplanen blev för lång. Prova färre nivåer eller ett stadium." });
-        }
-      }
+      visaPlan(fullText, tidigare, "Lektionsplanen hann inte bli klar. Försök igen, eller välj färre nivåer.");
     } catch (e) {
       console.error("API error:", e);
-      setStreamText("");
-      setResultat({ fel: "Kunde inte generera lektionsplanen. Försök igen med färre nivåer." });
+      visaPlan(fullText, tidigare, "Kunde inte generera lektionsplanen. Försök igen med färre nivåer.");
     }
     setLaddning(false);
   }
@@ -507,10 +512,32 @@ function GuidatLage({ onBack }) {
               <div className="kort" style={{ padding: "36px", textAlign: "center" }}>
                 <div style={{ fontSize: "2rem", marginBottom: "12px" }}>😔</div>
                 <p style={{ color: "var(--mg-fel)", marginBottom: "16px" }}>{resultat.fel}</p>
-                <button className="knapp-sek" onClick={() => setResultat(null)}>Försök igen</button>
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", justifyContent: "center" }}>
+                  <button className="knapp-prim" onClick={genereraLektionsplan}>Försök igen</button>
+                  <button className="knapp-sek" onClick={() => setResultat(null)}>Ändra mina val</button>
+                </div>
               </div>
             ) : (
               <>
+                {resultat.avklippt && (
+                  <div role="status" style={{ background: "var(--mg-guld-a14)", border: "2px solid var(--mg-guld)", borderRadius: "14px", padding: "18px 20px", marginBottom: "14px" }}>
+                    <h2 style={{ fontFamily: "'Newsreader', serif", fontSize: "19px", color: "var(--mg-text)", marginBottom: "8px" }}>Lektionsplanen hann inte bli klar</h2>
+                    <p style={{ fontSize: "14px", lineHeight: "1.65", color: "var(--mg-text)", marginBottom: "8px" }}>AI-svaret tog slut innan allt var skrivet. Det som hann komma visas här nedanför. Den sista texten kan sluta mitt i en mening.</p>
+                    {saknas(resultat, valdaNivaer).length > 0 && (
+                      <p style={{ fontSize: "14px", lineHeight: "1.65", color: "var(--mg-text)", marginBottom: "8px" }}><strong>Det här saknas:</strong> {saknas(resultat, valdaNivaer).join(", ")}.</p>
+                    )}
+                    {resultat.nyttForsokMisslyckades && (
+                      <p style={{ fontSize: "14px", lineHeight: "1.65", color: "var(--mg-text)", marginBottom: "8px" }}><strong>Det nya försöket lyckades inte.</strong> Din tidigare plan är kvar. Vänta en stund och försök igen.</p>
+                    )}
+                    <div className="no-print">
+                      <p style={{ fontSize: "14px", lineHeight: "1.65", color: "var(--mg-text)", marginBottom: "12px" }}>Försök igen med samma val. Blir den avklippt en gång till, välj färre nivåer. En ny plan ersätter den här, så kopiera först om du vill spara den.</p>
+                      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                        <button className="knapp-prim" style={{ minHeight: 44 }} onClick={genereraLektionsplan}>Försök igen</button>
+                        <button className="knapp-sek" style={{ minHeight: 44 }} onClick={() => setResultat(null)}>Ändra mina val</button>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div style={{ background: "linear-gradient(135deg, var(--mg-guld-a14), var(--mg-guldmork-a07))", border: "1px solid var(--mg-guld-a22)", borderRadius: "18px", padding: "24px", marginBottom: "14px", position: "relative", overflow: "hidden" }} className="no-print">
                   <div style={{ position: "absolute", top: -20, right: -20, width: 80, height: 80, borderRadius: "50%", background: "var(--mg-guld-a06)" }} />
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px", marginBottom: "14px" }}>
@@ -540,7 +567,7 @@ function GuidatLage({ onBack }) {
 
                 <div style={{ background: "var(--mg-bla-a09)", border: "1px solid var(--mg-bla-a22)", borderRadius: "12px", padding: "14px 18px", marginBottom: "14px" }}>
                   <div style={{ fontSize: "11px", color: "var(--mg-bla-ljus)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "5px" }}>📌 Lgr22-koppling · {kursplan?.titel}</div>
-                  <p style={{ fontSize: "13px", color: "var(--mg-bla-ljus-2)", lineHeight: "1.65", fontStyle: "italic" }}>{resultat.lgr22}</p>
+                  <p style={{ fontSize: "13px", color: "var(--mg-bla-ljus-2)", lineHeight: "1.65", fontStyle: "italic" }}>{ellerSaknas(resultat.lgr22)}</p>
                 </div>
 
                 <div className="kort" style={{ padding: "20px", marginBottom: "14px" }}>
@@ -553,7 +580,7 @@ function GuidatLage({ onBack }) {
                   </div>
                   <div className="label">Lärandemål</div>
                   <p style={{ fontSize: "15px", lineHeight: "1.75", color: "var(--mg-text-2)" }}>
-                    {sprakvisning === "svenska" ? resultat.malSvenska : resultat.malMalsprak}
+                    {ellerSaknas(sprakvisning === "svenska" ? resultat.malSvenska : resultat.malMalsprak)}
                   </p>
                 </div>
 
@@ -576,7 +603,7 @@ function GuidatLage({ onBack }) {
                       <div style={{ fontWeight: 700, fontSize: "14px", color: NIVA_FARG[n.niva] ? `color-mix(in srgb, ${NIVA_FARG[n.niva]} var(--mg-niva-andel), #ece7da)` : "var(--mg-text)", marginBottom: "12px" }}>{n.niva}</div>
                       <div style={{ marginBottom: "12px" }}>
                         <div className="label">Aktivitet</div>
-                        <p style={{ fontSize: "14px", lineHeight: "1.7", color: "var(--mg-text-5)" }}>{sprakvisning === "svenska" ? n.aktivitetSvenska : n.aktivitetMalsprak}</p>
+                        <p style={{ fontSize: "14px", lineHeight: "1.7", color: "var(--mg-text-5)" }}>{ellerSaknas(sprakvisning === "svenska" ? n.aktivitetSvenska : n.aktivitetMalsprak)}</p>
                       </div>
                       {(n.exempelfraser?.length > 0 || n.exempelfraser_malsprak?.length > 0) && (
                         <div style={{ marginBottom: "12px" }}>
@@ -586,7 +613,7 @@ function GuidatLage({ onBack }) {
                       )}
                       <div style={{ background: "var(--mg-vit-a04)", borderRadius: "8px", padding: "11px", marginBottom: "10px" }}>
                         <div className="label">Uppgift</div>
-                        <p style={{ fontSize: "13px", color: "var(--mg-text-4)", fontStyle: "italic", lineHeight: "1.65" }}>{sprakvisning === "svenska" ? n.uppgiftSvenska : n.uppgiftMalsprak}</p>
+                        <p style={{ fontSize: "13px", color: "var(--mg-text-4)", fontStyle: "italic", lineHeight: "1.65" }}>{ellerSaknas(sprakvisning === "svenska" ? n.uppgiftSvenska : n.uppgiftMalsprak)}</p>
                       </div>
                       {n.exempeluppgift && (
                         <div className="exempel-box">
@@ -595,7 +622,7 @@ function GuidatLage({ onBack }) {
                         </div>
                       )}
                       <div style={{ fontSize: "12px", color: "var(--mg-dampad-3)", marginTop: "10px" }}>
-                        <span style={{ color: "var(--mg-dampad-2)" }}>Lärarstöd: </span>{n.stod}
+                        <span style={{ color: "var(--mg-dampad-2)" }}>Lärarstöd: </span>{ellerSaknas(n.stod)}
                       </div>
                     </div>
                   )
@@ -604,16 +631,16 @@ function GuidatLage({ onBack }) {
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginTop: "4px" }}>
                   <div className="kort" style={{ padding: "16px" }}>
                     <div className="label" style={{ marginBottom: "8px" }}>Gemensam avslutning</div>
-                    <p style={{ fontSize: "13px", color: "var(--mg-text-3)", lineHeight: "1.65" }}>{sprakvisning === "svenska" ? resultat.avslutning : resultat.avslutningMalsprak}</p>
+                    <p style={{ fontSize: "13px", color: "var(--mg-text-3)", lineHeight: "1.65" }}>{ellerSaknas(sprakvisning === "svenska" ? resultat.avslutning : resultat.avslutningMalsprak)}</p>
                   </div>
                   <div className="kort" style={{ padding: "16px" }}>
                     <div className="label" style={{ marginBottom: "8px" }}>Material</div>
-                    <p style={{ fontSize: "13px", color: "var(--mg-text-3)", lineHeight: "1.65" }}>{resultat.materialSvenska}</p>
+                    <p style={{ fontSize: "13px", color: "var(--mg-text-3)", lineHeight: "1.65" }}>{ellerSaknas(resultat.materialSvenska)}</p>
                   </div>
                 </div>
                 <div className="kort" style={{ padding: "16px", marginTop: "12px" }}>
                   <div className="label" style={{ marginBottom: "8px" }}>Bedömning · formativ</div>
-                  <p style={{ fontSize: "13px", color: "var(--mg-text-3)", lineHeight: "1.65" }}>{resultat.bedomning}</p>
+                  <p style={{ fontSize: "13px", color: "var(--mg-text-3)", lineHeight: "1.65" }}>{ellerSaknas(resultat.bedomning)}</p>
                 </div>
 
                 <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "22px", justifyContent: "center" }} className="no-print">
